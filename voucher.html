@@ -231,8 +231,13 @@ const DEFAULT_CAMPAIGNS = [
     {name:"ICP 5,000/300",           base:5000,  reward:300,  type:"voucher", cap:15,   enabled:true},
     {name:"實體聯名卡 15,000/1,500",  base:15000, reward:1500, type:"voucher", cap:5,    enabled:true},
   ]},
+  {id:"c12", name:"聖誕二波（12/3-1/3）", thresholds:[
+    {name:"會員 5,000/500",          base:5000,  reward:500,  type:"voucher", cap:null, enabled:true},
+    {name:"ICP 8,000/400",           base:8000,  reward:400,  type:"voucher", cap:15,   enabled:true},
+    {name:"聯名卡 20,000/2,000",      base:20000, reward:2000, type:"voucher", cap:5,    enabled:true},
+  ]},
 ];
-const DEFAULT_CURRENT_ID = "c11"; /* 全新安裝預設：愛Sharing一波（11/19-12/02） */
+const DEFAULT_CURRENT_ID = "c12"; /* 全新安裝預設：聖誕二波（12/3-1/3） */
 const CFG_VER = 5;                /* v5：周年慶 10/1-10/18、舊檔期清除、門檻可啟用/停用 */
 const DEFAULT_PRODUCTS = [
   {name:"範例：DEEBOT X11 PRO 上下水版", special:30000},
