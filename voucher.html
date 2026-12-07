@@ -112,6 +112,20 @@
   .store-bar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;}
   .store-bar-label{font-size:11px;color:#c9beae;font-weight:700;margin-right:2px;}
   .store-bar select{width:auto;min-width:140px;flex:0 0 auto;}
+  /* 左側「活動門檻設定」可收合 */
+  .card-toggle{cursor:pointer;user-select:none;-webkit-user-select:none}
+  .card-toggle .chev{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px 10px}
+  .card-toggle:hover .chev{border-color:var(--brand);color:var(--brand)}
+  .card-toggle .chev i{font-style:normal;display:inline-block;transition:transform .15s}
+  .collapsible.collapsed .card-toggle .chev i{transform:rotate(-90deg)}
+  .collapsible.collapsed .card-toggle{margin-bottom:0}
+  .collapsible.collapsed .collapse-body{display:none}
+  .thr-summary{display:none;margin-top:10px;font-size:12px;color:var(--sub)}
+  .collapsible.collapsed .thr-summary{display:block}
+  .thr-summary .camp{font-weight:700;color:var(--ink);margin-bottom:6px}
+  .thr-summary .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .thr-summary .chip{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11.5px;color:var(--ink)}
+  .thr-summary .chip.off{opacity:.45;text-decoration:line-through}
   /* 手機版：避免寬表格把整個頁面撐寬（表格改在卡片內左右滑動，第一欄固定） */
   .grid>*{min-width:0}
   .card{min-width:0}
@@ -148,8 +162,10 @@
 
   <!-- 左欄 -->
   <div>
-    <div class="card">
-      <h2>① 活動門檻設定 <span class="tag">可疊加</span> <span class="saved-flag" id="flagC">已自動儲存</span></h2>
+    <div class="card collapsible" id="thrCard">
+      <h2 class="card-toggle" id="thrToggle" role="button" tabindex="0" aria-expanded="true" aria-controls="thrBody" onclick="toggleThrCard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleThrCard();}">① 活動門檻設定 <span class="tag">可疊加</span> <span class="saved-flag" id="flagC">已自動儲存</span><span class="chev"><i>▾</i><span id="thrToggleText">收合</span></span></h2>
+      <div class="thr-summary" id="thrSummary"></div>
+      <div class="collapse-body" id="thrBody">
       <div class="campaign-bar">
         <select id="campaignSelect" onchange="switchCampaign(this.value)"></select>
         <button class="icon-btn" title="新增檔期" onclick="addCampaign()">＋</button>
@@ -159,6 +175,7 @@
       <div id="thresholds"></div>
       <div class="row-actions"><button class="btn btn-sm" onclick="addThreshold()">＋ 新增門檻</button></div>
       <p class="note">份數一律「無條件捨去」(滿額才給)。點數類型不可現抵，但會計入認列回饋。所有變更即時自動儲存。</p>
+      </div>
     </div>
 
     <div class="card">
@@ -561,8 +578,30 @@ function validate(){
 }
 
 /* ========== 結果渲染 ========== */
+/* ========== 左側門檻設定：收合／展開 ========== */
+function updateThrSummary(){
+  const el=document.getElementById('thrSummary'); if(!el) return;
+  const c=curCampaign(), ts=c.thresholds||[];
+  const on=ts.filter(t=>t.enabled!==false).length;
+  el.innerHTML=`<div class="camp">${escapeHtml(c.name)} <span style="font-weight:500;color:var(--sub)">· 啟用 ${on}／${ts.length} 個門檻</span></div>`+
+    `<div class="chips">`+ts.map(t=>`<span class="chip${t.enabled===false?' off':''}">${escapeHtml(t.name)}</span>`).join('')+`</div>`;
+}
+function applyThrCollapsed(c){
+  const card=document.getElementById('thrCard'); if(!card) return;
+  card.classList.toggle('collapsed',!!c);
+  const tg=document.getElementById('thrToggle'); if(tg) tg.setAttribute('aria-expanded', c?'false':'true');
+  const tx=document.getElementById('thrToggleText'); if(tx) tx.textContent=c?'展開':'收合';
+  if(c) updateThrSummary();
+}
+function toggleThrCard(){
+  const c=!document.getElementById('thrCard').classList.contains('collapsed');
+  applyThrCollapsed(c);
+  try{ localStorage.setItem('voucher_thr_collapsed', c?'1':'0'); }catch(e){}
+}
+
 function compute(){
   validate();
+  updateThrSummary();
   const ts=curCampaign().thresholds;
   // 表頭
   let head='<tr>'+['商品品名','特價'].map(h=>`<th>${h}</th>`).join('')
@@ -671,6 +710,7 @@ function exportCSV(){
 /* ========== init ========== */
 renderStoreSelect(); renderCampaignSelect(); renderThresholds(); renderQuickToggles(); renderProducts(); setMode(mode);
 persist('config');   // 存回合併後的檔期與版本旗標
+try{ applyThrCollapsed(localStorage.getItem('voucher_thr_collapsed')==='1'); }catch(e){}
 </script>
 </body>
 </html>
