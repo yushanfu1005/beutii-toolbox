@@ -126,6 +126,25 @@
   .thr-summary .chips{display:flex;flex-wrap:wrap;gap:6px}
   .thr-summary .chip{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11.5px;color:var(--ink)}
   .thr-summary .chip.off{opacity:.45;text-decoration:line-through}
+  /* 電腦版：像工具箱側邊欄一樣，整條左欄收到左邊隱藏，邊緣留一顆圓形按鈕 */
+  .grid{position:relative}
+  .left-edge-btn{display:none}
+  .seg-copy{display:none}
+  @media(min-width:901px){
+    .card-toggle .chev{display:none}
+    .card-toggle{cursor:default}
+    .left-edge-btn{
+      display:flex;align-items:center;justify-content:center;
+      position:absolute;top:18px;left:327px;z-index:5;width:26px;height:26px;padding:0;
+      border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.15);
+      color:var(--sub);font-size:13px;line-height:1;transition:left .18s ease,transform .18s ease
+    }
+    .left-edge-btn:hover{color:var(--brand);border-color:var(--brand)}
+    .grid.left-collapsed{grid-template-columns:1fr}
+    .grid.left-collapsed .left-col{display:none}
+    .grid.left-collapsed .left-edge-btn{left:-13px;transform:rotate(180deg)}
+    .grid.left-collapsed .seg-copy{display:inline-flex}
+  }
   /* 手機版：避免寬表格把整個頁面撐寬（表格改在卡片內左右滑動，第一欄固定） */
   .grid>*{min-width:0}
   .card{min-width:0}
@@ -158,12 +177,13 @@
 </header>
 
 <div class="wrap">
-<div class="grid">
+<div class="grid" id="mainGrid">
 
   <!-- 左欄 -->
-  <div>
+  <button class="left-edge-btn" id="leftEdgeBtn" title="收合／展開左側門檻設定" aria-label="收合或展開左側門檻設定" onclick="toggleThrCard()">‹</button>
+  <div class="left-col">
     <div class="card collapsible" id="thrCard">
-      <h2 class="card-toggle" id="thrToggle" role="button" tabindex="0" aria-expanded="true" aria-controls="thrBody" onclick="toggleThrCard()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleThrCard();}">① 活動門檻設定 <span class="tag">可疊加</span> <span class="saved-flag" id="flagC">已自動儲存</span><span class="chev"><i>▾</i><span id="thrToggleText">收合</span></span></h2>
+      <h2 class="card-toggle" id="thrToggle" role="button" tabindex="0" aria-expanded="true" aria-controls="thrBody" onclick="if(window.innerWidth<901)toggleThrCard()" onkeydown="if(window.innerWidth<901&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggleThrCard();}">① 活動門檻設定 <span class="tag">可疊加</span> <span class="saved-flag" id="flagC">已自動儲存</span><span class="chev"><i>▾</i><span id="thrToggleText">收合</span></span></h2>
       <div class="thr-summary" id="thrSummary"></div>
       <div class="collapse-body" id="thrBody">
       <div class="campaign-bar">
@@ -178,7 +198,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card mode-card">
       <h2>計算模式</h2>
       <div class="seg" id="modeSeg">
         <button data-mode="single" class="on" onclick="setMode('single')">單品各自計算</button>
@@ -209,6 +229,7 @@
       <div class="toolbar">
         <h2 style="margin:0">③ 計算結果</h2>
         <div class="spacer"></div>
+        <div class="seg seg-copy" title="計算模式"><button data-mode="single" class="on" onclick="setMode('single')">單品各自</button><button data-mode="basket" onclick="setMode('basket')">合併購物車</button></div>
         <button class="btn-ghost btn-sm" onclick="exportCSV()">⬇ 匯出 CSV</button>
       </div>
       <div class="qbar" id="quickToggles"></div>
@@ -589,8 +610,10 @@ function updateThrSummary(){
 function applyThrCollapsed(c){
   const card=document.getElementById('thrCard'); if(!card) return;
   card.classList.toggle('collapsed',!!c);
+  const g=document.getElementById('mainGrid'); if(g) g.classList.toggle('left-collapsed',!!c);
   const tg=document.getElementById('thrToggle'); if(tg) tg.setAttribute('aria-expanded', c?'false':'true');
   const tx=document.getElementById('thrToggleText'); if(tx) tx.textContent=c?'展開':'收合';
+  const eb=document.getElementById('leftEdgeBtn'); if(eb) eb.setAttribute('aria-expanded', c?'false':'true');
   if(c) updateThrSummary();
 }
 function toggleThrCard(){
@@ -675,7 +698,7 @@ function rewardCell(kr, rr){
 /* ========== 模式 ========== */
 function setMode(m){
   mode=m; persist('config');
-  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  document.querySelectorAll('.seg button[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   document.getElementById('modeNote').textContent = m==='basket'
     ? '門檻以「全部特價加總」計算 — 符合百貨同筆結帳累計門檻，回饋通常較多。'
     : '每件商品各自跑門檻 — 適合單機高單價、分開結帳。';
